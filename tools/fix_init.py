@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot]
+     python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
+"""
+import re, sys
+from common import RC, SEL, VMP, dbg, die, rewrite
+
+SED = (r"s#<signer signature=.[0-9a-fA-F]*.><allow-all/><package [^>]*>"
+       r"<seinfo [^>]*/></package></signer>##g")
+
+def check_macperm(xml):
+    data = open(xml, "rb").read()
+    fixed, n = re.subn(SED[2:-3].encode(), b"", data)
+    for s in re.findall(rb"<signer .*?</signer>", fixed, re.S):
+        rest = re.sub(rb"<package .*?</package>", b"", s, flags=re.S)
+        if b"<seinfo" not in rest:     # o Android 17 ignora <package>
+            die("ha stanza invalida que o filtro nao cobre; me envie o XML")
+    print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
+    return n, fixed
+
+def fix_init(img, macfix, log, reboot):
+    if not macfix and not log:
+        return
+    if not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+        die("a GSI nao tem o dominio su (build user?); este patch nao serve")
+    new_rc = "on post-fs-data\n"
+    if macfix:
+        new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed '{SED}' {VMP}>/dev/mac.xml&&"
+                   "chmod 644 /dev/mac.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/mac.xml&&"
+                   f"mount -o bind /dev/mac.xml {VMP}&&echo macfix ok>/dev/kmsg\"\n")
+    if log:
+        end = "reboot recovery" if reboot else "wait"
+        new_rc += ("    exec_background u:r:su:s0 root -- /system/bin/sh -c "
+                   "\"logcat -b all -f /cache/l.txt -r8192 -n4&sleep 120;"
+                   "logcat -b all -d>/cache/l.txt.boot;dmesg>/cache/k.txt;" + end + "\"\n")
+    old = dbg(img, "cat " + RC)
+    if not old or b"u:r:su:s0" in old:
+        die("init.rc ausente ou ja com patch; use a imagem original")
+    keep, cont = [], False
+    for line in old.split(b"\n"):
+        s = line.strip()
+        if not cont and (not s or s.startswith(b"#")):
+            continue
+        keep.append(line)
+        cont = line.endswith(b"\\")
+    body = b"\n".join(keep) + b"\n" + new_rc.encode()
+    free = len(old) - len(body)
+    if free < 0:
+        die("sem espaco no init.rc")
+    pad = b""
+    while free:
+        k = min(free, 80)
+        pad += b"#" * (k - 1) + b"\n"
+        free -= k
+    rewrite(img, RC, old, body + pad)
+    mode = "com log e reboot em 120 s" if reboot else "com log, sem reboot" if log else "sem log"
+    print("[init.rc] atualizado:", mode)
+
+if __name__ == "__main__":
+    reboot = "--log-reboot" in sys.argv
+    log = reboot or "--log" in sys.argv
+    args = [a for a in sys.argv[1:] if a not in ("--log", "--log-reboot")]
+    if len(args) != 2:
+        sys.exit(__doc__)
+    if args[0] == "--checar":
+        check_macperm(args[1])
+    else:
+        n, _ = check_macperm(args[1])
+        fix_init(args[0], n > 0, log, reboot)

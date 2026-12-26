@@ -1,0 +1,5 @@
+*.img
+vendor/
+log_gsi_*/
+*.zip
+__pycache__/

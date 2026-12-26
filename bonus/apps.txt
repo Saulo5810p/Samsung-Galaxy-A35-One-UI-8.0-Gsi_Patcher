@@ -1,0 +1,15 @@
+/system/product/app/Browser2/Browser2.apk
+/system/product/app/Calendar/Calendar.apk
+# /system/product/app/messaging/messaging.apk
+/system/product/app/Music/Music.apk
+/system/product/app/PhotoTable/PhotoTable.apk
+/system/app/BasicDreams/BasicDreams.apk
+/system/app/PrintSpooler/PrintSpooler.apk
+/system/app/Traceur/Traceur.apk
+/system/priv-app/BuiltInPrintService/BuiltInPrintService.apk
+/system/system_ext/priv-app/EmergencyInfo/EmergencyInfo.apk
+/system/priv-app/ManagedProvisioning/ManagedProvisioning.apk
+# /system/product/priv-app/Dialer/Dialer.apk
+/system/product/priv-app/Contacts/Contacts.apk
+/system/priv-app/Tag/Tag.apk
+/system/app/PartnerBookmarksProvider/PartnerBookmarksProvider.apk
