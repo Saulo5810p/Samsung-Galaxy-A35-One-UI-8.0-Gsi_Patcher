@@ -3,6 +3,22 @@
 Corrige problemas que impedem ou atrapalham GSIs AOSP (Android 17) no Galaxy A35.
 Projeto não oficial. **Use por sua conta e risco.**
 
+## Autoria e uso de IA
+Não sou programador e tenho pouco conhecimento técnico. Este projeto, como outros repositórios meus,
+foi construído com ajuda de inteligência artificial. Quero deixar isso explícito e, mesmo sem
+entender tudo, ajudar quem tem o mesmo problema.
+
+| Quem | Papel |
+|---|---|
+| [Saulo5810p](https://github.com/Saulo5810p) | ideia, decisões, testes no aparelho real, coleta de logs e publicação |
+| Claude (IA da Anthropic), coautor | análise dos logs, diagnóstico, código, testes em imagens simuladas e documentação |
+
+**O que isso significa para você**
+- O código foi escrito por IA e não passou por revisão de um desenvolvedor Android. Leia antes de usar.
+- Claude não mantém o repositório nem responde issues. Posso não conseguir explicar detalhes técnicos.
+- Relatos com logs e correções de quem entende do assunto são bem-vindos.
+- Projeto sem vínculo ou endosso da Anthropic ou da Samsung.
+
 ## Resultado comprovado
 | Item | Valor |
 |---|---|
@@ -105,4 +121,3 @@ Remoção opcional de apps: [bonus/DEBLOAT.md](bonus/DEBLOAT.md).
 
 ## Licença
 [Apache 2.0](LICENSE).
-# Samsung-Galaxy-A35-One-UI-8.0-Gsi_Patcher
