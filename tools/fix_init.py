@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
-Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper]
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio]
      python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
 """
 import re, sys
@@ -8,6 +8,11 @@ from common import RC, SEL, VMP, dbg, die, rewrite
 
 SED = (r"s#<signer signature=.[0-9a-fA-F]*.><allow-all/><package [^>]*>"
        r"<seinfo [^>]*/></package></signer>##g")
+
+APC = "/vendor/etc/audio_policy_configuration.xml"
+# inclui o modulo "bluetooth" (A2DP por software) que o vendor deixa de fora
+# aspas: o init nao trata escapes dentro de "...", por isso o href usa '\''
+BTA = (r"s#</modules>#<xi:include href='\''bluetooth_audio_policy_configuration.xml'\''/></modules>#")
 
 def check_macperm(xml):
     data = open(xml, "rb").read()
@@ -19,16 +24,21 @@ def check_macperm(xml):
     print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
     return n, fixed
 
-def fix_init(img, macfix, log, reboot, vk=True):
-    if not (macfix or log or vk):
+def fix_init(img, macfix, log, reboot, vk=True, bt=False):
+    if not (macfix or log or vk or bt):
         return
-    if (macfix or log) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+    if (macfix or log or bt) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
         die("a GSI nao tem o dominio su (build user?); este patch nao serve")
-    new_rc = "on post-fs-data\n" if macfix or log else ""
+    new_rc = "on post-fs-data\n" if macfix or log or bt else ""
     if macfix:
         new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed '{SED}' {VMP}>/dev/mac.xml&&"
                    "chmod 644 /dev/mac.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/mac.xml&&"
                    f"mount -o bind /dev/mac.xml {VMP}&&echo macfix ok>/dev/kmsg\"\n")
+    if bt:
+        new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed '{BTA}' {APC}>/dev/apc.xml&&"
+                   "chmod 644 /dev/apc.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/apc.xml&&"
+                   f"mount -o bind /dev/apc.xml {APC}&&echo btaudio ok>/dev/kmsg\"\n"
+                   "    setprop persist.bluetooth.a2dp_offload.disabled true\n")
     if log:
         end = "reboot recovery" if reboot else "wait"
         new_rc += ("    exec_background u:r:su:s0 root -- /system/bin/sh -c "
@@ -63,11 +73,11 @@ if __name__ == "__main__":
     reboot = "--log-reboot" in sys.argv
     log = reboot or "--log" in sys.argv
     vk = "--manter-vaultkeeper" not in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith("--log") and a != "--manter-vaultkeeper"]
+    args = [a for a in sys.argv[1:] if not a.startswith("--log") and a not in ("--manter-vaultkeeper", "--bt-audio")]
     if len(args) != 2:
         sys.exit(__doc__)
     if args[0] == "--checar":
         check_macperm(args[1])
     else:
         n, _ = check_macperm(args[1])
-        fix_init(args[0], n > 0, log, reboot, vk)
+        fix_init(args[0], n > 0, log, reboot, vk, "--bt-audio" in sys.argv)

@@ -49,8 +49,10 @@ Testada em 26/12/2026 via DSU: boot completo e funções testadas pelo autor fun
 | Certificado Bluetooth já está no signer `platform` | `fix_btcert.py` avisa e segue |
 | `vaultkeeperd` reinicia em loop (visto também na AOSP) | parado só se cair |
 
-**Problema em aberto:** com fone Bluetooth conectado, o som sai pelo alto-falante. Causa ainda
-não identificada.
+**Áudio por Bluetooth (`--bt-audio`, ainda não confirmado no aparelho):** o som saía pelo alto-falante
+(`could not find HW module for ... BLUETOOTH_A2DP`). A política principal do vendor não inclui o
+módulo `bluetooth`. A opção monta uma cópia com o módulo e desativa o A2DP offload.
+Use só se o log mostrar esse erro.
 
 **Segurança:** `fix_su.py` deixa o domínio `su` permissivo quando ele não é (builds `user`).
 `--manter-vaultkeeper` mantém o serviço da Samsung como está.
