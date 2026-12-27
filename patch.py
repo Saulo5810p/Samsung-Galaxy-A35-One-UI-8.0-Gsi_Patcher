@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera uma copia corrigida de uma GSI ext4 para o Galaxy A35.
-Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio]
+Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE]
   --log:        grava logcat/dmesg em /cache (sem reiniciar)
   --log-reboot: o mesmo, e reinicia no recovery apos 120 s (boot travado)
 Os arquivos do vendor sao lidos do aparelho (root) para a pasta vendor/.
@@ -50,7 +50,8 @@ def tool(name, *args):
         raise SystemExit(f"Falhou em {name}.")
 
 def main():
-    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio")]
+    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio")
+             or a.startswith("--desativar=")]
     args = [a for a in sys.argv[1:] if a not in flags]
     if len(args) != 2:
         sys.exit(__doc__)

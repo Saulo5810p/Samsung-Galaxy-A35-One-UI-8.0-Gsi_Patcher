@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
-Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio]
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE]
      python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
 """
 import re, sys
@@ -10,9 +10,19 @@ SED = (r"s#<signer signature=.[0-9a-fA-F]*.><allow-all/><package [^>]*>"
        r"<seinfo [^>]*/></package></signer>##g")
 
 APC = "/vendor/etc/audio_policy_configuration.xml"
-# inclui o modulo "bluetooth" (A2DP por software) que o vendor deixa de fora
-# aspas: o init nao trata escapes dentro de "...", por isso o href usa '\''
-BTA = (r"s#</modules>#<xi:include href='\''bluetooth_audio_policy_configuration.xml'\''/></modules>#")
+# Declara o A2DP no modulo "primary": o HAL principal da Samsung ja trata A2DP.
+# O init nao aceita aspas dentro de "...": o XML usa ~ e o tr troca por aspa simples.
+def _a2dp():
+    ports = routes = ""
+    for name, kind in (("Out", ""), ("Headphones", "_HEADPHONES"), ("Speaker", "_SPEAKER")):
+        ports += (f"<devicePort tagName=~BT A2DP {name}~ type=~AUDIO_DEVICE_OUT_BLUETOOTH_A2DP{kind}~ "
+                  "role=~sink~ encodedFormats=~AUDIO_FORMAT_SBC AUDIO_FORMAT_AAC~>"
+                  "<profile name=~~ format=~AUDIO_FORMAT_PCM_16_BIT~ samplingRates=~44100,48000~ "
+                  "channelMasks=~AUDIO_CHANNEL_OUT_STEREO~/></devicePort>")
+        routes += f"<route type=~mix~ sink=~BT A2DP {name}~ sources=~primary-out,fast~/>"
+    r = "/name=.primary./,/<\\/module>/s#</{0}>#{1}</{0}>#"
+    return f"-e '{r.format('devicePorts', ports)}' -e '{r.format('routes', routes)}'"
+BTA = _a2dp()
 
 def check_macperm(xml):
     data = open(xml, "rb").read()
@@ -24,10 +34,10 @@ def check_macperm(xml):
     print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
     return n, fixed
 
-def fix_init(img, macfix, log, reboot, vk=True, bt=False):
-    if not (macfix or log or vk or bt):
+def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=()):
+    if not (macfix or log or vk or bt or off):
         return
-    if (macfix or log or bt) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+    if (macfix or log or bt or off) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
         die("a GSI nao tem o dominio su (build user?); este patch nao serve")
     new_rc = "on post-fs-data\n" if macfix or log or bt else ""
     if macfix:
@@ -35,10 +45,9 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False):
                    "chmod 644 /dev/mac.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/mac.xml&&"
                    f"mount -o bind /dev/mac.xml {VMP}&&echo macfix ok>/dev/kmsg\"\n")
     if bt:
-        new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed '{BTA}' {APC}>/dev/apc.xml&&"
+        new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed {BTA} {APC}|tr '~' \\'>/dev/apc.xml&&"
                    "chmod 644 /dev/apc.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/apc.xml&&"
-                   f"mount -o bind /dev/apc.xml {APC}&&echo btaudio ok>/dev/kmsg\"\n"
-                   "    setprop persist.bluetooth.a2dp_offload.disabled true\n")
+                   f"mount -o bind /dev/apc.xml {APC}&&echo btaudio ok>/dev/kmsg\"\n")
     if log:
         end = "reboot recovery" if reboot else "wait"
         new_rc += ("    exec_background u:r:su:s0 root -- /system/bin/sh -c "
@@ -46,6 +55,13 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False):
                    "logcat -b all -d>/cache/l.txt.boot;dmesg>/cache/k.txt;" + end + "\"\n")
     if vk:          # so age se o servico do vendor cair e entrar em reinicio
         new_rc += "on property:init.svc.vaultkeeper=restarting\n    stop vaultkeeper\n"
+    if off:
+        new_rc += "on property:sys.boot_completed=1\n"
+    for pkg in off:
+        if not re.fullmatch(r"[A-Za-z0-9_.]+", pkg):
+            die("nome de pacote invalido: " + pkg)
+        new_rc += (f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"pm disable {pkg}&&"
+                   f"echo desativado {pkg}>/dev/kmsg\"\n")
     old = dbg(img, "cat " + RC)
     if not old or b"u:r:su:s0" in old or b"init.svc.vaultkeeper" in old:
         die("init.rc ausente ou ja com patch; use a imagem original")
@@ -73,11 +89,12 @@ if __name__ == "__main__":
     reboot = "--log-reboot" in sys.argv
     log = reboot or "--log" in sys.argv
     vk = "--manter-vaultkeeper" not in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith("--log") and a not in ("--manter-vaultkeeper", "--bt-audio")]
+    args = [a for a in sys.argv[1:] if not a.startswith(("--log", "--desativar=")) and a not in ("--manter-vaultkeeper", "--bt-audio")]
     if len(args) != 2:
         sys.exit(__doc__)
     if args[0] == "--checar":
         check_macperm(args[1])
     else:
         n, _ = check_macperm(args[1])
-        fix_init(args[0], n > 0, log, reboot, vk, "--bt-audio" in sys.argv)
+        fix_init(args[0], n > 0, log, reboot, vk, "--bt-audio" in sys.argv,
+             [a.split("=", 1)[1] for a in sys.argv if a.startswith("--desativar=")])
