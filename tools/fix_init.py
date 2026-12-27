@@ -17,11 +17,13 @@ def _a2dp():
     for name, kind in (("Out", ""), ("Headphones", "_HEADPHONES"), ("Speaker", "_SPEAKER")):
         ports += (f"<devicePort tagName=~BT A2DP {name}~ type=~AUDIO_DEVICE_OUT_BLUETOOTH_A2DP{kind}~ "
                   "role=~sink~ encodedFormats=~AUDIO_FORMAT_SBC AUDIO_FORMAT_AAC~>"
-                  "<profile name=~~ format=~AUDIO_FORMAT_PCM_16_BIT~ samplingRates=~44100,48000~ "
+                  "<profile name=~~ format=~AUDIO_FORMAT_PCM_16_BIT~ samplingRates=~44100 48000~ "
                   "channelMasks=~AUDIO_CHANNEL_OUT_STEREO~/></devicePort>")
         routes += f"<route type=~mix~ sink=~BT A2DP {name}~ sources=~primary-out,fast~/>"
     r = "/name=.primary./,/<\\/module>/s#</{0}>#{1}</{0}>#"
-    return f"-e '{r.format('devicePorts', ports)}' -e '{r.format('routes', routes)}'"
+    # o _base.xml do vendor tambem inclui o modulo "bluetooth"
+    inc = "s#</modules>#<xi:include href=~bluetooth_audio_policy_configuration.xml~/></modules>#"
+    return f"-e '{r.format('devicePorts', ports)}' -e '{r.format('routes', routes)}' -e '{inc}'"
 BTA = _a2dp()
 
 # diagnostico de audio; o nome l.txt.diag faz o coletar2.sh copiar o arquivo
@@ -29,6 +31,11 @@ DIAG = ("(dumpsys media.audio_policy;echo ==MOUNTS;grep apc /proc/mounts;"
         "echo ==ARQUIVOS;find /odm /vendor/etc /system/etc -iname '*audio_policy*' -exec ls -lZ {} +;"
         f"echo ==LIDO;cat {APC}"
         ")>/cache/l.txt.diag 2>&1")
+
+# pareamento: acumula entre reinicios; so conta as chaves, nunca as grava
+PAR = ("while true;do (echo ==;date;getprop persist.bluetooth.a2dp_offload.disabled;"
+       "ls -lZ /data/misc/bluedroid;grep -c LinkKey /data/misc/bluedroid/bt_config.conf"
+       ")>>/cache/l.txt.par 2>&1;sleep 15;done")
 
 def check_macperm(xml):
     data = open(xml, "rb").read()
@@ -61,6 +68,8 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False):
                    "logcat -b all -d>/cache/l.txt.boot;dmesg>/cache/k.txt;" + end + "\"\n")
     if vk:          # so age se o servico do vendor cair e entrar em reinicio
         new_rc += "on property:init.svc.vaultkeeper=restarting\n    stop vaultkeeper\n"
+    if bt:          # sem isto o A2DP fica mudo: o caminho por hardware falha neste vendor
+        new_rc += "on boot\n    setprop persist.bluetooth.a2dp_offload.disabled true\n"
     if off:
         new_rc += "on property:sys.boot_completed=1\n"
     for pkg in off:
@@ -70,7 +79,8 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False):
                    f"echo desativado {pkg}>/dev/kmsg\"\n")
     if diag:
         new_rc += ("on property:sys.boot_completed=1\n"
-                   f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"{DIAG}\"\n")
+                   f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"{DIAG}\"\n"
+                   f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"{PAR}\"\n")
     old = dbg(img, "cat " + RC)
     if not old or b"u:r:su:s0" in old or b"init.svc.vaultkeeper" in old:
         die("init.rc ausente ou ja com patch; use a imagem original")

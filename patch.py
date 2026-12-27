@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera uma copia corrigida de uma GSI ext4 para o Galaxy A35.
-Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag]
+Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag] [--efeitos]
   --log:        grava logcat/dmesg em /cache (sem reiniciar)
   --log-reboot: o mesmo, e reinicia no recovery apos 120 s (boot travado)
 Os arquivos do vendor sao lidos do aparelho (root) para a pasta vendor/.
@@ -50,7 +50,7 @@ def tool(name, *args):
         raise SystemExit(f"Falhou em {name}.")
 
 def main():
-    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio", "--diag")
+    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio", "--diag", "--efeitos")
              or a.startswith("--desativar=")]
     args = [a for a in sys.argv[1:] if a not in flags]
     if len(args) != 2:
@@ -73,7 +73,9 @@ def main():
         tool("fix_genfscon.py", cil, out, "--aplicar")
         tool("fix_btcert.py", out, xml)
         tool("fix_su.py", out)
-        tool("fix_init.py", out, xml, *flags)
+        tool("fix_init.py", out, xml, *[a for a in flags if a != "--efeitos"])
+        if "--efeitos" in flags:
+            tool("fix_efeitos.py", out)
     except BaseException:
         os.remove(out)   # nunca deixar uma imagem pela metade
         raise

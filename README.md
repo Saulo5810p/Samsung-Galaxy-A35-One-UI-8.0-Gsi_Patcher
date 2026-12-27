@@ -49,10 +49,11 @@ Testada em 26/12/2026 via DSU: boot completo e funções testadas pelo autor fun
 | Certificado Bluetooth já está no signer `platform` | `fix_btcert.py` avisa e segue |
 | `vaultkeeperd` reinicia em loop (visto também na AOSP) | parado só se cair |
 
-**Áudio por Bluetooth (`--bt-audio`, ainda não confirmado no aparelho):** o som sai pelo alto-falante.
-O One UI lê `audio_policy_configuration_sec.xml`, que não declara A2DP. As primeiras tentativas alteravam
-outro arquivo e por isso não tiveram efeito. A opção agora declara o A2DP no módulo `primary` do `_sec.xml`.
-Na GSI AOSP o som funciona por outro caminho (`sysbta`), que o Bluetooth da Samsung não usa.
+**Áudio por Bluetooth (`--bt-audio`):** confirmado no aparelho com a descarga A2DP desativada, que a
+opção agora desativa no boot (essa automação ainda não foi testada). O One UI lê
+`audio_policy_configuration_sec.xml`; a opção declara o A2DP nele e inclui o módulo `bluetooth` do vendor.
+
+**Efeitos e Dolby (`--efeitos`, experimental, não testado):** o `build.prop` do port os desliga.
 
 **Digital (em aberto):** o cadastro inicia, mas o dedo não é detectado. O toque chega ao framework
 (`FOD PRESS`), mas a tela não ilumina o dedo e o HAL fica esperando. Hipótese: o framework do S26 Ultra
