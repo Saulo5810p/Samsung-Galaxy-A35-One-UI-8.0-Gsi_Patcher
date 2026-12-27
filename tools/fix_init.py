@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
-Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot]
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper]
      python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
 """
 import re, sys
@@ -19,12 +19,12 @@ def check_macperm(xml):
     print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
     return n, fixed
 
-def fix_init(img, macfix, log, reboot):
-    if not macfix and not log:
+def fix_init(img, macfix, log, reboot, vk=True):
+    if not (macfix or log or vk):
         return
-    if not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+    if (macfix or log) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
         die("a GSI nao tem o dominio su (build user?); este patch nao serve")
-    new_rc = "on post-fs-data\n"
+    new_rc = "on post-fs-data\n" if macfix or log else ""
     if macfix:
         new_rc += (f"    exec u:r:su:s0 root -- /system/bin/sh -c \"sed '{SED}' {VMP}>/dev/mac.xml&&"
                    "chmod 644 /dev/mac.xml&&chcon u:object_r:vendor_configs_file:s0 /dev/mac.xml&&"
@@ -34,8 +34,10 @@ def fix_init(img, macfix, log, reboot):
         new_rc += ("    exec_background u:r:su:s0 root -- /system/bin/sh -c "
                    "\"logcat -b all -f /cache/l.txt -r8192 -n4&sleep 120;"
                    "logcat -b all -d>/cache/l.txt.boot;dmesg>/cache/k.txt;" + end + "\"\n")
+    if vk:          # so age se o servico do vendor cair e entrar em reinicio
+        new_rc += "on property:init.svc.vaultkeeper=restarting\n    stop vaultkeeper\n"
     old = dbg(img, "cat " + RC)
-    if not old or b"u:r:su:s0" in old:
+    if not old or b"u:r:su:s0" in old or b"init.svc.vaultkeeper" in old:
         die("init.rc ausente ou ja com patch; use a imagem original")
     keep, cont = [], False
     for line in old.split(b"\n"):
@@ -60,11 +62,12 @@ def fix_init(img, macfix, log, reboot):
 if __name__ == "__main__":
     reboot = "--log-reboot" in sys.argv
     log = reboot or "--log" in sys.argv
-    args = [a for a in sys.argv[1:] if a not in ("--log", "--log-reboot")]
+    vk = "--manter-vaultkeeper" not in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("--log") and a != "--manter-vaultkeeper"]
     if len(args) != 2:
         sys.exit(__doc__)
     if args[0] == "--checar":
         check_macperm(args[1])
     else:
         n, _ = check_macperm(args[1])
-        fix_init(args[0], n > 0, log, reboot)
+        fix_init(args[0], n > 0, log, reboot, vk)

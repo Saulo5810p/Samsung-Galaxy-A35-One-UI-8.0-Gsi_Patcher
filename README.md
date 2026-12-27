@@ -1,6 +1,6 @@
 # Patcher de GSI ext4 para Galaxy A35
 
-Corrige problemas que impedem ou atrapalham GSIs AOSP (Android 17) no Galaxy A35.
+Corrige problemas que impedem ou atrapalham GSIs Android 17 (AOSP e ports One UI) no Galaxy A35.
 Projeto não oficial. **Use por sua conta e risco.**
 
 ## Autoria e uso de IA
@@ -32,6 +32,28 @@ Confirmado: boot completo, Bluetooth ligando e debloat opcional.
 
 A correção foi validada no aparelho como script único. A versão modular deste repositório
 gerou imagem idêntica a ele numa simulação.
+
+## O mesmo padrão em 3 GSIs
+Segundo os testes do autor, o padrão de falhas se repetiu em **RestlessOS**, **AOSP Treble** e
+num **port XGSI do One UI 9.5**. Em outra GSI que não dá boot no A35, comece por aqui.
+
+## XGSI One UI 9.5 (Android 17 QPR2, base S26 Ultra)
+Testada em 26/12/2026 via DSU: boot completo e funções testadas pelo autor funcionando,
+**exceto o áudio por Bluetooth**.
+
+| Sintoma ou descoberta | Solução |
+|---|---|
+| `init` reinicia aos 4 s (`conflicting genfscon rules`), 3 ocorrências | `fix_genfscon.py` |
+| Build `user`: o tipo `su` existe, mas sem `typepermissive` | `fix_su.py` |
+| XML do vendor já filtrado quando o patch roda numa GSI corrigida | `patch.py` desmonta antes de ler |
+| Certificado Bluetooth já está no signer `platform` | `fix_btcert.py` avisa e segue |
+| `vaultkeeperd` reinicia em loop (visto também na AOSP) | parado só se cair |
+
+**Problema em aberto:** com fone Bluetooth conectado, o som sai pelo alto-falante. Causa ainda
+não identificada.
+
+**Segurança:** `fix_su.py` deixa o domínio `su` permissivo quando ele não é (builds `user`).
+`--manter-vaultkeeper` mantém o serviço da Samsung como está.
 
 ## Problemas encontrados e corrigidos
 Base: SM-A356E, firmware A356EXXU5CYI8, Android 16 / One UI 8.
@@ -81,15 +103,16 @@ SoC igual não significa hardware nem vendor iguais. Outros SoCs também não fo
 |---|---|
 | `tools/fix_genfscon.py` | regras `genfscon` da GSI em conflito com o vendor |
 | `tools/fix_init.py` | `<package>` no `vendor_mac_permissions.xml`, que o Android 17 não aceita |
+| `tools/fix_su.py` | domínio `su` sem permissões em builds `user` |
 | `tools/fix_btcert.py` | Bluetooth abortando por certificado diferente no `plat_mac_permissions.xml` |
 
 ## Requisitos
-- Imagem **ext4 crua** (não sparse, não EROFS), com o domínio `su` (normalmente `userdebug`)
+- Imagem **ext4 crua** (não sparse, não EROFS), com o tipo `su` na política
 - Termux: `pkg install -y python e2fsprogs` (e `erofs-utils`, se o apex for EROFS)
 - Espaço livre para uma cópia da imagem
 
 ## Uso
-Rode **no sistema original (One UI)**, não dentro da GSI:
+Rode no sistema original ou numa GSI já instalada como sistema principal, **não dentro do DSU**:
 
     python patch.py original.img system.img --log
 
@@ -104,6 +127,12 @@ Após atualizar o firmware, apague essa pasta. Não a publique.
 
 Depois instale `system.img` via DSU. Para trocar uma GSI já instalada, rode antes
 `su -c 'gsi_tool wipe'` (**apaga os dados da GSI**).
+
+O `/cache` guarda cerca de 40 MB de log, o que pode durar poucos minutos. Reproduza a falha e
+vá logo para o TWRP.
+
+## Triagem (não altera a imagem)
+    sh tools/triagem.sh original.img > triagem.txt
 
 ## Coletar logs
 1. Copie `recovery/coletar2.sh` para o cartão SD.

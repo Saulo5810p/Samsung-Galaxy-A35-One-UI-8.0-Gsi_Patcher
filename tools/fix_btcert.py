@@ -62,6 +62,10 @@ def bluetooth_apk(img, tmp):
                 return f.read()
     die("nao achei o APK do Bluetooth dentro do apex")
 
+def skip(msg):
+    """O Bluetooth nao impede o boot: avisa e segue sem alterar nada."""
+    print("[3] Bluetooth NAO corrigido: " + msg)
+
 def fix_bluetooth(img, vendor_xml):
     with tempfile.TemporaryDirectory() as tmp:
         apk = bluetooth_apk(img, tmp)
@@ -73,22 +77,28 @@ def fix_bluetooth(img, vendor_xml):
     stanza = re.compile(rb'<signer signature="([0-9a-fA-F]+)">\s*<seinfo value="bluetooth"\s*/>')
     found = list(stanza.finditer(old))
     if len(found) != 1:
-        die(f"esperava 1 signer bluetooth em plat_mac_permissions, achei {len(found)}")
+        return skip(f"esperava 1 signer bluetooth em plat_mac_permissions, achei {len(found)}")
     m = found[0]
     if m[1].lower() == cert:
         print("[3] Bluetooth: certificado ja confere, a causa e outra")
         return
-    others = old + vendor_xml + b"".join(dbg(img, "cat " + p) for p in (
-        "/system/system_ext/etc/selinux/system_ext_mac_permissions.xml",
-        "/system/product/etc/selinux/product_mac_permissions.xml"))
-    if cert in others.lower():
-        die("o certificado do APK ja esta em outro signer; me envie esta saida")
+    others = {"plat": old, "vendor": vendor_xml}
+    for name in ("system_ext", "product"):
+        others[name] = dbg(img, f"cat /system/{name}/etc/selinux/{name}_mac_permissions.xml")
+    where = []
+    for name, data in others.items():
+        for s in re.finditer(rb"<signer\b.*?</signer>", data, re.S):
+            if cert in s[0].split(b">")[0].lower():
+                info = re.findall(rb'seinfo value="([^"]*)"', s[0])
+                where.append(f"{name}: seinfo={b','.join(info).decode()}")
+    if where:
+        return skip("o certificado do APK ja esta em outro signer (" + "; ".join(where) + ")")
     new = old[:m.start(1)] + cert + old[m.end(1):]
     if len(new) > len(old):
         new = re.sub(rb"<!--.*?-->", b"", new, flags=re.S)
         new = re.sub(rb"\n[ \t]+", b"\n", new)
     if len(new) > len(old):
-        die("sem espaco no plat_mac_permissions.xml")
+        return skip("sem espaco no plat_mac_permissions.xml")
     new += b"\n" * (len(old) - len(new))
     rewrite(img, PMP, old, new)
     print("[3] Bluetooth: certificado diferente, plat_mac_permissions.xml corrigido")
