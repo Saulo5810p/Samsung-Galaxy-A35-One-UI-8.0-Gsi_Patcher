@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
-Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE]
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag]
      python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
 """
 import re, sys
@@ -24,6 +24,11 @@ def _a2dp():
     return f"-e '{r.format('devicePorts', ports)}' -e '{r.format('routes', routes)}'"
 BTA = _a2dp()
 
+# diagnostico de audio; o nome l.txt.diag faz o coletar2.sh copiar o arquivo
+DIAG = ("(dumpsys media.audio_policy;echo ==MOUNTS;pidof audioserver|xargs -I@ grep -i audio /proc/@/mountinfo;"
+        "echo ==ARQUIVOS;find /odm /vendor/etc /system/etc -iname '*audio_policy*' -exec ls -lZ {} +"
+        ")>/cache/l.txt.diag 2>&1")
+
 def check_macperm(xml):
     data = open(xml, "rb").read()
     fixed, n = re.subn(SED[2:-3].encode(), b"", data)
@@ -34,10 +39,10 @@ def check_macperm(xml):
     print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
     return n, fixed
 
-def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=()):
-    if not (macfix or log or vk or bt or off):
+def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False):
+    if not (macfix or log or vk or bt or off or diag):
         return
-    if (macfix or log or bt or off) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+    if (macfix or log or bt or off or diag) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
         die("a GSI nao tem o dominio su (build user?); este patch nao serve")
     new_rc = "on post-fs-data\n" if macfix or log or bt else ""
     if macfix:
@@ -62,6 +67,9 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=()):
             die("nome de pacote invalido: " + pkg)
         new_rc += (f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"pm disable {pkg}&&"
                    f"echo desativado {pkg}>/dev/kmsg\"\n")
+    if diag:
+        new_rc += ("on property:sys.boot_completed=1\n"
+                   f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"{DIAG}\"\n")
     old = dbg(img, "cat " + RC)
     if not old or b"u:r:su:s0" in old or b"init.svc.vaultkeeper" in old:
         die("init.rc ausente ou ja com patch; use a imagem original")
@@ -89,7 +97,7 @@ if __name__ == "__main__":
     reboot = "--log-reboot" in sys.argv
     log = reboot or "--log" in sys.argv
     vk = "--manter-vaultkeeper" not in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith(("--log", "--desativar=")) and a not in ("--manter-vaultkeeper", "--bt-audio")]
+    args = [a for a in sys.argv[1:] if not a.startswith(("--log", "--desativar=")) and a not in ("--manter-vaultkeeper", "--bt-audio", "--diag")]
     if len(args) != 2:
         sys.exit(__doc__)
     if args[0] == "--checar":
@@ -97,4 +105,5 @@ if __name__ == "__main__":
     else:
         n, _ = check_macperm(args[1])
         fix_init(args[0], n > 0, log, reboot, vk, "--bt-audio" in sys.argv,
-             [a.split("=", 1)[1] for a in sys.argv if a.startswith("--desativar=")])
+             [a.split("=", 1)[1] for a in sys.argv if a.startswith("--desativar=")],
+             "--diag" in sys.argv)

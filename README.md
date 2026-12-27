@@ -53,8 +53,9 @@ Testada em 26/12/2026 via DSU: boot completo e funções testadas pelo autor fun
 (`could not find HW module for ... BLUETOOTH_A2DP`). Incluir o módulo `bluetooth` do vendor não
 funcionou (o módulo não foi carregado). A opção agora declara o A2DP no módulo `primary`.
 
-**Digital (em aberto):** o cadastro inicia, mas o dedo não é detectado. Hipótese: o framework do
-S26 Ultra é feito para sensor ultrassônico, e o A35 tem sensor óptico.
+**Digital (em aberto):** o cadastro inicia, mas o dedo não é detectado. O toque chega ao framework
+(`FOD PRESS`), mas a tela não ilumina o dedo e o HAL fica esperando. Hipótese: o framework do S26 Ultra
+está configurado para sensor ultrassônico, e o A35 tem sensor óptico. Exigiria alterar o framework.
 
 **Segurança:** `fix_su.py` deixa o domínio `su` permissivo quando ele não é (builds `user`).
 `--manter-vaultkeeper` mantém o serviço da Samsung como está.
