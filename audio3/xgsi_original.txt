@@ -1,0 +1,13 @@
+== /system/etc
+/1006/100644/0/0/audio_ae_intervals.conf/64/
+/1007/100644/0/0/audio_effects.xml/7544/
+/1008/100644/0/0/audio_effects_common.conf/2009/
+/1826/100644/0/0/public.libraries-audiomirroring.samsung.txt/51/
+== /system/etc/init
+/1252/100644/0/0/audiomirroring.rc/349/
+/1253/100644/0/0/audioserver.rc/4074/
+== /system/etc/vintf
+/2341/040755/0/0/manifest//
+/2356/100644/0/0/manifest.xml/1927/
+== /system/bin/hw
+== /system/lib64/hw

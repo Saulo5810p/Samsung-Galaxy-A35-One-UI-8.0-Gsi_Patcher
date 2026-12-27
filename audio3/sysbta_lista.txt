@@ -1,0 +1,17 @@
+/system/bin/hw/android.hardware.bluetooth.audio-service-system
+/system/etc/init/android.hardware.bluetooth.audio-service-system.rc
+/system/etc/sysbta_audio_policy_configuration.xml
+/system/etc/sysbta_audio_policy_configuration_7_0.xml
+/system/etc/vintf/manifest/bluetooth_audio_system.xml
+/system/lib/android.hardware.bluetooth.audio-V6-ndk.so
+/system/lib/android.hardware.bluetooth.audio@2.0.so
+/system/lib/android.hardware.bluetooth.audio@2.1.so
+/system/lib/hw/audio.sysbta.default.so
+/system/lib/libbluetooth_audio_session_aidl_system_td.so
+/system/lib/libbluetooth_audio_session_system.so
+/system/lib64/android.hardware.bluetooth.audio-V6-ndk.so
+/system/lib64/android.hardware.bluetooth.audio@2.0.so
+/system/lib64/android.hardware.bluetooth.audio@2.1.so
+/system/lib64/hw/audio.sysbta.default.so
+/system/lib64/libbluetooth_audio_session_aidl_system_td.so
+/system/lib64/libbluetooth_audio_session_system.so

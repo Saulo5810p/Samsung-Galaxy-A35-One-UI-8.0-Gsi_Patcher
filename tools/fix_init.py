@@ -9,7 +9,7 @@ from common import RC, SEL, VMP, dbg, die, rewrite
 SED = (r"s#<signer signature=.[0-9a-fA-F]*.><allow-all/><package [^>]*>"
        r"<seinfo [^>]*/></package></signer>##g")
 
-APC = "/vendor/etc/audio_policy_configuration.xml"
+APC = "/vendor/etc/audio_policy_configuration_sec.xml"   # o que o One UI le
 # Declara o A2DP no modulo "primary": o HAL principal da Samsung ja trata A2DP.
 # O init nao aceita aspas dentro de "...": o XML usa ~ e o tr troca por aspa simples.
 def _a2dp():
@@ -25,8 +25,9 @@ def _a2dp():
 BTA = _a2dp()
 
 # diagnostico de audio; o nome l.txt.diag faz o coletar2.sh copiar o arquivo
-DIAG = ("(dumpsys media.audio_policy;echo ==MOUNTS;pidof audioserver|xargs -I@ grep -i audio /proc/@/mountinfo;"
-        "echo ==ARQUIVOS;find /odm /vendor/etc /system/etc -iname '*audio_policy*' -exec ls -lZ {} +"
+DIAG = ("(dumpsys media.audio_policy;echo ==MOUNTS;grep apc /proc/mounts;"
+        "echo ==ARQUIVOS;find /odm /vendor/etc /system/etc -iname '*audio_policy*' -exec ls -lZ {} +;"
+        f"echo ==LIDO;cat {APC}"
         ")>/cache/l.txt.diag 2>&1")
 
 def check_macperm(xml):
