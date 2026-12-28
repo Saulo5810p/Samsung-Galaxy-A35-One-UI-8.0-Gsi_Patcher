@@ -1,0 +1,9 @@
+== /system/priv-app/NfcNci
+NfcNci.apk 4053327
+oat 
+== /system/priv-app/NfcNci/lib/arm64
+== libs com 'nfc' no nome em /system/lib64 e system_ext/lib64
+/system/lib64/libnfc_sec_jni.so 2813368
+== arquivos que contem a politica termica (GPUFreqMax)
+      2 /system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk
+FIM
