@@ -1,5 +1,3 @@
-*.img
-vendor/
-log_gsi_*/
-*.zip
-__pycache__/
+webview/webview.apk
+UngoogledChromium/UngoogledChromium.apk
+original.img
