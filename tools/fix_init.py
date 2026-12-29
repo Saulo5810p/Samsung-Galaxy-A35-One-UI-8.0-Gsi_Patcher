@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Grava no init.rc o filtro do vendor_mac_permissions e, se pedido, a captura de log.
-Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag]
+Uso: python fix_init.py imagem.img vendor_mac_permissions.xml [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag] [--pular-setup]
      python fix_init.py --checar vendor_mac_permissions.xml     (so valida o XML)
 """
 import re, sys
@@ -47,10 +47,10 @@ def check_macperm(xml):
     print(f"[2] mac_permissions do vendor: {n} stanza(s) a remover no boot")
     return n, fixed
 
-def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False):
-    if not (macfix or log or vk or bt or off or diag):
+def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False, setup=False):
+    if not (macfix or log or vk or bt or off or diag or setup):
         return
-    if (macfix or log or bt or off or diag) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
+    if (macfix or log or bt or off or diag or setup) and not re.search(rb"^\(type su\)", dbg(img, "cat " + SEL + "plat_sepolicy.cil"), re.M):
         die("a GSI nao tem o dominio su (build user?); este patch nao serve")
     new_rc = "on post-fs-data\n" if macfix or log or bt else ""
     if macfix:
@@ -77,6 +77,14 @@ def fix_init(img, macfix, log, reboot, vk=True, bt=False, off=(), diag=False):
             die("nome de pacote invalido: " + pkg)
         new_rc += (f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"pm disable {pkg}&&"
                    f"echo desativado {pkg}>/dev/kmsg\"\n")
+    if setup:       # sem SetupWizard o sistema fica "nao provisionado"; grava so uma vez
+        new_rc += ("on property:sys.boot_completed=1\n"
+                   "    exec_background u:r:su:s0 root -- /system/bin/sh -c \""
+                   "settings get secure user_setup_complete|grep -qx 1||{ "
+                   "settings put global device_provisioned 1&&"
+                   "settings put global setup_wizard_has_run 1&&"
+                   "settings put secure user_setup_complete 1&&"
+                   "echo setup concluido>/dev/kmsg;}\"\n")
     if diag:
         new_rc += ("on property:sys.boot_completed=1\n"
                    f"    exec_background u:r:su:s0 root -- /system/bin/sh -c \"{DIAG}\"\n"
@@ -108,7 +116,7 @@ if __name__ == "__main__":
     reboot = "--log-reboot" in sys.argv
     log = reboot or "--log" in sys.argv
     vk = "--manter-vaultkeeper" not in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith(("--log", "--desativar=")) and a not in ("--manter-vaultkeeper", "--bt-audio", "--diag")]
+    args = [a for a in sys.argv[1:] if not a.startswith(("--log", "--desativar=")) and a not in ("--manter-vaultkeeper", "--bt-audio", "--diag", "--pular-setup")]
     if len(args) != 2:
         sys.exit(__doc__)
     if args[0] == "--checar":
@@ -117,4 +125,4 @@ if __name__ == "__main__":
         n, _ = check_macperm(args[1])
         fix_init(args[0], n > 0, log, reboot, vk, "--bt-audio" in sys.argv,
              [a.split("=", 1)[1] for a in sys.argv if a.startswith("--desativar=")],
-             "--diag" in sys.argv)
+             "--diag" in sys.argv, "--pular-setup" in sys.argv)

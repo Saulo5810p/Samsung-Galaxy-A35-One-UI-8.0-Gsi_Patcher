@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Gera uma copia corrigida de uma GSI ext4 para o Galaxy A35.
-Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag] [--efeitos] [--termico]
+Uso: python patch.py original.img saida.img [--log | --log-reboot] [--manter-vaultkeeper] [--bt-audio] [--desativar=PACOTE] [--diag] [--efeitos] [--termico] [--pular-setup]
   --log:        grava logcat/dmesg em /cache (sem reiniciar)
   --log-reboot: o mesmo, e reinicia no recovery apos 120 s (boot travado)
   --termico:    usa a politica termica do A35 (GSIs Samsung One UI)
+  --pular-setup: marca o setup inicial como concluido (use se remover os SetupWizard)
 Os arquivos do vendor sao lidos do aparelho (root) para a pasta vendor/.
 """
 import os, shutil, subprocess, sys
@@ -51,7 +52,7 @@ def tool(name, *args):
         raise SystemExit(f"Falhou em {name}.")
 
 def main():
-    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio", "--diag", "--efeitos", "--termico")
+    flags = [a for a in sys.argv[1:] if a in ("--log", "--log-reboot", "--manter-vaultkeeper", "--bt-audio", "--diag", "--efeitos", "--termico", "--pular-setup")
              or a.startswith("--desativar=")]
     args = [a for a in sys.argv[1:] if a not in flags]
     if len(args) != 2:
