@@ -39,9 +39,9 @@
 /system/app/SamsungWeather/SamsungWeather.apk
 /system/app/Rampart/Rampart.apk
 /system/priv-app/Fmm/Fmm.apk
-# (fica na particao /prism do aparelho; o debloat nao alcanca) /prism/priv-app/appcloud_oobe_samsungGlobal_release/appcloud_oobe_samsungGlobal_release.apk
-# (fica na particao /prism do aparelho; o debloat nao alcanca) /prism/priv-app/appcloud_oobe_hutchison-release_V6.3.83.0/appcloud_oobe_hutchison-release_V6.3.83.0.apk
-# (fica na particao /prism do aparelho; o debloat nao alcanca) /prism/priv-app/appcloud_oobe_samsungOrange/appcloud_oobe_samsungOrange.apk
+/prism/priv-app/appcloud_oobe_samsungGlobal_release/appcloud_oobe_samsungGlobal_release.apk
+/prism/priv-app/appcloud_oobe_hutchison-release_V6.3.83.0/appcloud_oobe_hutchison-release_V6.3.83.0.apk
+/prism/priv-app/appcloud_oobe_samsungOrange/appcloud_oobe_samsungOrange.apk
 /system/app/VisualCloudCore/VisualCloudCore.apk
 /system/system_ext/priv-app/SetupWizard/SetupWizard.apk
 /system/priv-app/SecSetupWizard_Global/SecSetupWizard_Global.apk
@@ -70,7 +70,7 @@
 /system/app/PhotoTable/PhotoTable.apk
 /system/app/SmartSwitchStub/SmartSwitchStub.apk
 /system/system_ext/app/ModemLogging/ModemLogging.apk
-system/app/PrivateAccessTokens/PrivateAccessTokens.apk
+/system/app/PrivateAccessTokens/PrivateAccessTokens.apk
 /system/priv-app/DeviceBasedServiceConsent/DeviceBasedServiceConsent.apk
 /system/priv-app/DigitalKey/DigitalKey.apk
 /system/priv-app/OmaCP/OmaCP.apk
@@ -88,7 +88,7 @@ system/app/PrivateAccessTokens/PrivateAccessTokens.apk
 /prism/app/MaftPreloadManagerAndroidApp-TEF_ZVV/MaftPreloadManagerAndroidApp-TEF_ZVV.apk
 /prism/app/MDIP/MDIP.apk
 /prism/app/MDIP-AMX/MDIP-AMX.apk
-prism/priv-app/AmazonShopping-64bit/AmazonShopping-64bit.apk
+/prism/priv-app/AmazonShopping-64bit/AmazonShopping-64bit.apk
 /prism/priv-app/ClaroContenedor_Stub/ClaroContenedor_Stub.apk
 /prism/priv-app/com.dti.samsung_Ignite/com.dti.samsung_Ignite.apk
 /prism/priv-app/DT_FULL/DT_FULL.apk
