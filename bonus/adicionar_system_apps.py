@@ -4,7 +4,7 @@ Uso: python bonus/adicionar_system_apps.py saida.img [bonus/apps_sistema.txt]
 Rode depois do patch.py e ANTES do debloat.py. Nunca use a original.img.
 Se algo falhar, gere a saida.img de novo com o patch.py.
 """
-import io, os, struct, subprocess, sys, tempfile, zipfile
+import io, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ABIS = {"arm64-v8a": "arm64", "armeabi-v7a": "arm"}
@@ -82,7 +82,20 @@ def put(img, data, dest):
     if b"system_file" not in dbg(img, f"ea_get {dest} security.selinux"):
         die("rotulo SELinux nao gravado em " + dest)
 
-def native_libs(data, dest):
+def check_multiarch(src, abis):
+    """multiArch=true sem libs de 32 E 64 bits: o PackageManager recusa o app."""
+    if not abis or {"arm64-v8a", "armeabi-v7a"} <= abis:
+        return
+    if not shutil.which("aapt2"):
+        die("instale o aapt2 para conferir o multiArch de " + src)
+    r = run("aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", src)
+    if r.returncode:
+        die("aapt2 falhou em " + src)
+    if re.search(rb"android:multiArch\([^)]*\)=(true|\(type 0x12\)0xffffffff)", r.stdout):
+        die(src + " declara multiArch=true e nao tem libs de 32 e 64 bits: o Android nao "
+            "instala. Use um APK com as duas ou mude multiArch para false.")
+
+def native_libs(src, data, dest):
     """App de sistema nao extrai libs no boot: as comprimidas vao para lib/<abi>/."""
     out, abis = [], set()
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -96,6 +109,7 @@ def native_libs(data, dest):
         die(dest + " nao tem bibliotecas arm64-v8a (tem: " + ", ".join(sorted(abis)) + ")")
     if abis and "armeabi-v7a" not in abis:
         print("  AVISO: sem libs de 32 bits; apps de 32 bits nao poderao usar este APK.")
+    check_multiarch(src, abis)
     return out
 
 def read_list(path):
@@ -131,7 +145,7 @@ def main():
                 print("  ja presente:", dest)
                 continue
             die("ja existe outro arquivo em " + dest)
-        files += [(dest, data)] + native_libs(data, dest)
+        files += [(dest, data)] + native_libs(src, data, dest)
     if not files:
         return
     check(img, "antes de gravar")
