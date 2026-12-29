@@ -65,6 +65,59 @@ está configurado para sensor ultrassônico, e o A35 tem sensor óptico. Exigiri
 **Log inundado:** na XGSI, `com.qualcomm.location` quebra em loop e apaga o restante do log em cerca
 de 1 minuto. `--desativar=com.qualcomm.location` desativa o app depois do boot.
 
+## GSI One UI 8.0 do Galaxy S23 FE
+Testada em 28/12/2026 no SM-A356E (firmware A356EXXU5CYI8), via DSU. Muita coisa funciona;
+não houve teste sistemático de todas as funções.
+
+    python patch.py original.img saida.img --log --termico --desativar=com.android.nfc
+
+### Térmico (`--termico`)
+- **Sintoma:** aviso de erro no XML de política a cada boot. Num teste anterior, sem log, foram
+  observados 77-80 °C.
+- **Causa:** o `floating_feature.xml` pedia `siop_r11s_exynos2200` (S23 FE), com um valor de GPU
+  (`500000`) recusado no A35. Pelo código do serviço, quando a leitura falha ele carrega uma
+  política sem limite de CPU e GPU.
+- **Correção:** apontar para `siop_a35x_s5e8835`, que já existe no APK desta GSI
+  (`tools/fix_siop.py`).
+
+| Teste com a correção | Temperatura da bateria |
+|---|---|
+| 22 min de navegador, vídeo e música | 39,9 °C (uma leitura no fim) |
+| cerca de 10 min de jogo | 40,0 a 40,3 °C |
+
+O log do primeiro boot mostrou o serviço limitando a GPU a 845 MHz a 40,6 °C de superfície.
+
+**Limitações:** não foram testados jogo 3D pesado por 30 minutos ou mais nem uso carregando.
+A temperatura da bateria não é a do chip. A política reduz CPU e GPU conforme esquenta, então o
+desempenho pode cair. Não há garantia: acompanhe a temperatura com
+`su -c 'cat /sys/class/power_supply/battery/temp'` (392 = 39,2 °C).
+
+### NFC (desativado)
+`com.android.nfc` quebrava em loop e fazia o aparelho vibrar. O `diag.txt` mostra só
+`libnfc_sec_jni.so`; a `libnfc_nci_jni.so` que o app procura não está na GSI.
+`--desativar=com.android.nfc` desativa o app depois do boot: houve quebras no primeiro minuto e
+depois pararam. **O NFC não funciona, inclusive pagamento por aproximação.**
+
+## Apps de sistema e WebView (opcional, não testado no aparelho)
+Testado apenas em imagem simulada. Coloque os APKs (não incluídos no repositório) em:
+
+    webview/webview.apk                        (org.ungoogled.chromium.webview)
+    UngoogledChromium/UngoogledChromium.apk    (org.ungoogled.chromium.stable)
+
+No Termux: `pkg install -y e2fsprogs aapt2 apksigner openjdk-21`. Rode nesta ordem:
+
+    python patch.py original.img saida.img --log --termico --desativar=com.android.nfc
+    python bonus/adicionar_system_apps.py saida.img
+    python bonus/customwebview.py saida.img
+    python bonus/debloat.py saida.img final.img bonus/apps.txt
+
+- Os dois primeiros scripts de `bonus/` **alteram a própria `saida.img`**. Se falharem, gere-a de novo.
+- O debloat vem por último, porque deixa o `e2fsck` acusando diferenças. Instale a `final.img`.
+- Os destinos dos APKs ficam em `bonus/apps_sistema.txt`.
+- O WebView é declarado por um overlay em `overlay/`; o `framework-res.apk` não é alterado.
+- Confira no aparelho: `su -c 'cmd webviewupdate set-webview-implementation org.ungoogled.chromium.webview'`
+  e `su -c 'dumpsys webviewupdate'`.
+
 ## Problemas encontrados e corrigidos
 Base: SM-A356E, firmware A356EXXU5CYI8, Android 16 / One UI 8.
 GSI: treble_aosp 17.0.0-202612241758 (ext4), via DSU. Data: 25/12/2026.
@@ -115,6 +168,7 @@ SoC igual não significa hardware nem vendor iguais. Outros SoCs também não fo
 | `tools/fix_init.py` | `<package>` no `vendor_mac_permissions.xml`, que o Android 17 não aceita |
 | `tools/fix_su.py` | domínio `su` sem permissões em builds `user` |
 | `tools/fix_btcert.py` | Bluetooth abortando por certificado diferente no `plat_mac_permissions.xml` |
+| `tools/fix_siop.py` | política térmica de outro aparelho em GSIs One UI (`--termico`) |
 
 ## Requisitos
 - Imagem **ext4 crua** (não sparse, não EROFS), com o tipo `su` na política

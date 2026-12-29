@@ -1,0 +1,3 @@
+# origem (relativa a pasta do projeto)        destino dentro da imagem
+webview/webview.apk                           /system/product/app/webview/webview.apk
+UngoogledChromium/UngoogledChromium.apk       /system/product/app/UngoogledChromium/UngoogledChromium.apk
