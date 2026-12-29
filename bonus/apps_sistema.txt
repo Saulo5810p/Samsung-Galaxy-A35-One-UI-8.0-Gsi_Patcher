@@ -1,3 +1,8 @@
 # origem (relativa a pasta do projeto)        destino dentro da imagem
 webview/webview.apk                           /system/product/app/webview/webview.apk
 UngoogledChromium/UngoogledChromium.apk       /system/product/app/UngoogledChromium/UngoogledChromium.apk
+ContactsDonut/ContactsDonut.apk                           /system/product/app/ContactsDonut/ContactsDonut.apk
+DialerDonut/DialerDonut.apk                           /system/product/app/DialerDonut/DialerDonut.apk
+AOSPMusic/AOSPMusic.apk                           /system/product/app/AOSPMusic/AOSPMusic.apk
+XaulinXsAudioEditor/XaulinXsAudioEditor.apk                           /system/product/app/XaulinXsAudioEditor/XaulinXsAudioEditor.apk
+

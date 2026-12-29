@@ -10,7 +10,7 @@
 /system/system_ext/priv-app/EmergencyInfo/EmergencyInfo.apk
 /system/priv-app/ManagedProvisioning/ManagedProvisioning.apk
 # /system/product/priv-app/Dialer/Dialer.apk
-/system/product/priv-app/Contacts/Contacts.apk
+#/system/product/priv-app/Contacts/Contacts.apk
 /system/priv-app/Tag/Tag.apk
 /system/app/PartnerBookmarksProvider/PartnerBookmarksProvider.apk
 /system/product/app/AssistantShell/AssistantShell.apk
@@ -33,5 +33,5 @@
 /system/system_ext/priv-app/GoogleFeedback/GoogleFeedback.apk
 /system/system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk
 /system/product/priv-app/Turbo/Turbo.apk
-/system/product/app/WebviewGoogle/WebviewGoogle.apk
+/system/product/app/WebViewGoogle/WebViewGoogle.apk
 /system/product/app/TrichromeLibrary/TrichromeLibrary.apk
